@@ -8,7 +8,7 @@
 <section id="district" hidden>
 <nav aria-label="Village areas"><button data-view="garden" aria-pressed="true">My garden</button><button data-view="bench" aria-pressed="false">Village bench</button><button data-view="festival" aria-pressed="false">Festival</button></nav>
 <div id="garden"><h2>Your four plots</h2><p>Water each growing plant once a day. Flowers bloom over three days.</p><label>Seed <select id="seed"><option>Sunflower</option><option>Lavender</option><option>Mint</option></select></label><div class="plots" id="plots"></div></div>
-<div id="bench" hidden><h2>At the village bench</h2><p>Leave a public message, or send a private note to a neighbor.</p><form id="message"><label>To <select id="neighbor"></select></label><label>Message<input name="text" maxlength="140" required></label><button>Leave note</button></form><ul id="notes"></ul></div>
-<div id="festival" hidden><h2>Flower festival</h2><p id="festival-label"></p><ul id="festival-flowers"></ul></div>
+<div id="bench" hidden><h2>At the village bench</h2><p id="bench-status"></p><button type="button" id="sit">Sit at the bench</button><p>Leave a public message, or send a private note to a neighbor.</p><form id="message"><label>To <select id="neighbor"></select></label><label>Message<input name="text" maxlength="140" required></label><button>Leave note</button></form><ul id="notes"></ul></div>
+<div id="festival" hidden><h2>Flower festival</h2><p id="festival-label"></p><p id="village-harvest"></p><ul id="festival-flowers"></ul></div>
 </section>
 </main><script type="module" src="/village.js"></script></body></html>

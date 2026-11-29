@@ -46,6 +46,8 @@ function paint(){
   for(const [a,b] of [[.25,.25],[.72,.3],[.31,.69],[.68,.72]]){if(t)flower(x+a,y+b,t.seed,t.stage);else circle(...position(x+a,y+b),2,'#c19a6e');}
  }
  const [bx,by]=position(2.1,3.6);polygon([[bx-20,by-1],[bx+1,by+10],[bx+22,by-1],[bx,by-11]],'#92623d');ctx.strokeStyle='#63492f';ctx.beginPath();ctx.moveTo(bx-20,by);ctx.lineTo(bx-20,by+10);ctx.moveTo(bx+19,by);ctx.lineTo(bx+19,by+9);ctx.stroke();
+ const occupants=Math.min(3,(state?.atBench?.length ?? 0)+Number(Boolean(state?.sitting)));
+ for(let i=0;i<occupants;i++){const x=bx-12+i*10,y=by-12-i*2;circle(x,y,5,'#d29a65');circle(x,y+8,6,['#845f59','#54786d','#a48243'][i]);}
  for(const [i,item] of (state?.flowers??[]).slice(-10).entries())flower(5.05+(i%5)*.28,2.35+Math.floor(i/5)*.35,item.seed,3);
 }
 function label(tag, value){const el=document.createElement(tag);el.textContent=value;return el;}
@@ -55,6 +57,9 @@ function render(){
  if(!state)return;
  $('join').hidden=Boolean(state.name);$('district').hidden=!state.name;
  $('name-label').textContent=state.name ? state.name+' · '+state.harvests+' harvested' : '';
+ $('village-harvest').textContent=state.villageHarvests+' harvested across the village';
+ $('sit').textContent=state.sitting?'Leave the bench':'Sit at the bench';
+ $('bench-status').textContent=state.atBench.length ? 'Sitting nearby: '+state.atBench.join(', ') : 'The bench is quiet.';
  $('season').textContent=state.open?'Festival day':'Season · Day '+state.day+' of 15';
  $('plots').replaceChildren(...state.tiles.map((t,index)=>{
   const el=document.createElement('article');
@@ -91,6 +96,7 @@ async function change(action,values){
  finally{submitting=false;}
 }
 $('join').addEventListener('submit',event=>{event.preventDefault();void change('join',{name:new FormData(event.currentTarget).get('name')});});
+$('sit').addEventListener('click',()=>void change('sit',{}));
 $('message').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,to=$('neighbor').value;if(await change(to?'note':'bench',{to,text:new FormData(form).get('text')}))form.reset();});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-view]').forEach(option=>{const active=b===option;option.setAttribute('aria-pressed',String(active));$(option.dataset.view).hidden=!active;});

@@ -38,9 +38,12 @@ export class Village {
         } else if(action==='harvest' && tile && growth(tile,now)===3){
           plot.tiles[index]=null;
           plot.harvests++;
+          shared.harvests=(shared.harvests ?? 0)+1;
         } else if(action==='festival' && open && tile && growth(tile,now)===3){
           plot.tiles[index]=null;
           shared.flowers=[...shared.flowers,{name:plot.name,seed:tile.seed}].slice(-36);
+        } else if(action==='sit'){
+          plot.sittingUntil=(plot.sittingUntil ?? 0)>now ? 0 : now + 5 * 60_000;
         } else if(action==='bench' || action==='note'){
           const value=text(data.text,140);
           const to=action==='note' ? shared.visitors.find(visitor=>visitor.id===data.to) : null;
@@ -53,7 +56,7 @@ export class Village {
         }
       }
       plot.seen=now;
-      shared.visitors=[{id,name:plot.name},...shared.visitors.filter(visitor=>visitor.id!==id)].slice(0,80);
+      shared.visitors=[{id,name:plot.name,sittingUntil:plot.sittingUntil ?? 0},...shared.visitors.filter(visitor=>visitor.id!==id)].slice(0,80);
       await this.store.put({['plot:'+id]:plot,commons:shared});
     }
     const visitors=shared.visitors.filter(visitor=>visitor.id!==id).slice(0,24);
@@ -63,6 +66,9 @@ export class Village {
       name:plot?.name ?? null,
       tiles:plot ? plot.tiles.map(t=>t && {seed:t.seed,stage:growth(t,now),canWater:t.waterDay!==today && growth(t,now)<3}) : [],
       harvests:plot?.harvests ?? 0,
+      villageHarvests:shared.harvests ?? 0,
+      sitting:(plot?.sittingUntil ?? 0)>now,
+      atBench:visitors.filter(v=>v.sittingUntil>now).map(v=>v.name),
       neighbors:visitors.map(v=>({id:v.id,name:v.name,blooms:neighbors.get('plot:'+v.id)?.tiles.filter(t=>t && growth(t,now)===3).length ?? 0})),
       notes:shared.notes.filter(note=>!note.to || note.to===id).slice(-24).reverse(),
       flowers:shared.flowers, day:today%15+1, open
