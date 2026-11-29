@@ -2,6 +2,38 @@ const $ = id => document.getElementById(id);
 const canvas=$('village'), ctx=canvas.getContext('2d');
 const flowerColors={Sunflower:'#ffca54',Lavender:'#9c80c8',Mint:'#a5e190'};
 let state, submitting=false;
+const walker={x:2.7,y:3.4,tx:2.7,ty:3.4};
+const keys=new Set();
+const directions={ArrowLeft:[-1,1],ArrowRight:[1,-1],ArrowUp:[-1,-1],ArrowDown:[1,1]};
+let lastFrame=0;
+canvas.tabIndex=0;
+canvas.addEventListener('pointerdown',event=>{
+ const r=canvas.getBoundingClientRect();
+ const overlapX=(event.clientX-r.left)*canvas.width/r.width;
+ const overlapY=(event.clientY-r.top)*canvas.height/r.height;
+ const a=(overlapX-ox)/dx,b=(overlapY-oy)/dy;
+ walker.tx=(a+b)/2; walker.ty=(b-a)/2;
+ canvas.focus({preventScroll:true});
+});
+canvas.addEventListener('keydown',event=>{if(directions[event.key]){event.preventDefault();keys.add(event.key);}});
+window.addEventListener('keyup',event=>keys.delete(event.key));
+canvas.addEventListener('blur',()=>keys.clear());
+function walk(now){
+ const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;
+ let a=0,b=0;
+ for(const key of keys){a+=directions[key][0];b+=directions[key][1];}
+ if(keys.size){walker.tx=walker.x+a;walker.ty=walker.y+b;}
+ const x=Math.max(.3,Math.min(6.7,walker.tx)),y=Math.max(.3,Math.min(6.7,walker.ty));
+ const distance=Math.hypot(x-walker.x,y-walker.y);
+ if(distance>.02){
+  const step=Math.min(distance,dt*2.25);
+  const nx=walker.x+(x-walker.x)*step/distance,ny=walker.y+(y-walker.y)*step/distance;
+  if(nx>=2||ny<=3.1){walker.x=nx;walker.y=ny;}
+  if(keys.size){walker.tx=walker.x;walker.ty=walker.y;}
+ }
+ paint();
+ requestAnimationFrame(walk);
+}
 const shades=['#6a8350','#91a65a','#759653'];
 const ox=462,oy=140,dx=58,dy=28;
 const position=(x,y)=>[ox+(x-y)*dx,oy+(x+y)*dy];
@@ -25,9 +57,9 @@ function flower(x,y,seed,stage){
  const [a,b]=position(x,y);
  circle(a,b-2,3,'#564842');
  if(!stage)return;
- ctx.strokeStyle='#527938';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(a,b-stage*8-3);ctx.stroke();
+ ctx.strokeStyle='#385e29';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(a,b-stage*8-3);ctx.stroke();
  circle(a-3,b-7,4,'#8bb356');
- if(stage>1){const yy=b-stage*8-3, r=stage===3?7:4;for(let i=0;i<5;i++)circle(a+Math.cos(i*1.256)*r,yy+Math.sin(i*1.256)*r,r,flowerColors[seed]);circle(a,yy,r*.6,'#9d6632');}
+ if(stage>1){const yy=b-stage*8-3, r=stage===3?11:6;for(let i=0;i<5;i++)circle(a+Math.cos(i*1.256)*r,yy+Math.sin(i*1.256)*r,r,flowerColors[seed]);circle(a,yy,r*.6,'#9d6632');}
 }
 function paint(){
  const sky=ctx.createLinearGradient(0,0,0,485);sky.addColorStop(0,'#8dbbbb');sky.addColorStop(1,'#ebddac');ctx.fillStyle=sky;ctx.fillRect(0,0,920,485);
@@ -48,6 +80,12 @@ function paint(){
  const [bx,by]=position(2.1,3.6);polygon([[bx-20,by-1],[bx+1,by+10],[bx+22,by-1],[bx,by-11]],'#92623d');ctx.strokeStyle='#63492f';ctx.beginPath();ctx.moveTo(bx-20,by);ctx.lineTo(bx-20,by+10);ctx.moveTo(bx+19,by);ctx.lineTo(bx+19,by+9);ctx.stroke();
  const occupants=Math.min(3,(state?.atBench?.length ?? 0)+Number(Boolean(state?.sitting)));
  for(let i=0;i<occupants;i++){const x=bx-12+i*10,y=by-12-i*2;circle(x,y,5,'#d29a65');circle(x,y+8,6,['#845f59','#54786d','#a48243'][i]);}
+ const [wx,wy]=position(walker.x,walker.y);
+ circle(wx,wy+3,10,'#334837');
+ ctx.fillStyle='#a44636';ctx.fillRect(wx-9,wy-28,18,24);
+ circle(wx,wy-34,9,'#d7a776');
+ ctx.fillStyle='#e9bd59';ctx.fillRect(wx-13,wy-42,26,5);
+ circle(wx,wy-44,8,'#e9bd59');
  for(const [i,item] of (state?.flowers??[]).slice(-10).entries())flower(5.05+(i%5)*.28,2.35+Math.floor(i/5)*.35,item.seed,3);
 }
 function label(tag, value){const el=document.createElement(tag);el.textContent=value;return el;}
@@ -101,5 +139,5 @@ $('message').addEventListener('submit',async event=>{event.preventDefault();cons
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-view]').forEach(option=>{const active=b===option;option.setAttribute('aria-pressed',String(active));$(option.dataset.view).hidden=!active;});
 }));
-paint();get().catch(e=>$('status').textContent=e.message);
+requestAnimationFrame(walk);get().catch(e=>$('status').textContent=e.message);
 setInterval(()=>{if(state?.name && !document.hidden && !submitting) get().catch(()=>{});},18000);
