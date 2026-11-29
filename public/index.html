@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="stylesheet" href="/village.css"><title>Slow Vill</title></head><body>
+<header><a href="/"><img src="/brand.svg" alt="" width="40" height="40">Slow Vill</a><a href="https://balagan.live/#solo">Balagan ↗</a></header>
+<main>
+<section class="intro"><div><p class="eyebrow" id="season">The village garden</p><h1>A place to grow.</h1><p>Plant a little garden, leave a note, and come back when the flowers open. Free to play.</p></div><div id="name-label"></div></section>
+<section class="scene"><canvas id="village" width="920" height="485" aria-label="Isometric village with garden plots, cottages, pond and bench"></canvas></section>
+<div id="status" role="status"></div>
+<form id="join"><label>What should the village call you?<input name="name" required maxlength="22" autocomplete="nickname"></label><button>Start a garden</button></form>
+<section id="district" hidden>
+<nav aria-label="Village areas"><button data-view="garden" aria-pressed="true">My garden</button><button data-view="bench" aria-pressed="false">Village bench</button><button data-view="festival" aria-pressed="false">Festival</button></nav>
+<div id="garden"><h2>Your four plots</h2><p>Water each growing plant once a day. Flowers bloom over three days.</p><label>Seed <select id="seed"><option>Sunflower</option><option>Lavender</option><option>Mint</option></select></label><div class="plots" id="plots"></div></div>
+<div id="bench" hidden><h2>At the village bench</h2><p>Leave a public message, or send a private note to a neighbor.</p><form id="message"><label>To <select id="neighbor"></select></label><label>Message<input name="text" maxlength="140" required></label><button>Leave note</button></form><ul id="notes"></ul></div>
+<div id="festival" hidden><h2>Flower festival</h2><p id="festival-label"></p><ul id="festival-flowers"></ul></div>
+</section>
+</main><script type="module" src="/village.js"></script></body></html>
