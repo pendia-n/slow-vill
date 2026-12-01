@@ -6,7 +6,7 @@
  <meta name="theme-color" content="#294538">
  <meta name="description" content="Grow your first flower in under a minute and help fill the village bouquet.">
  <link rel="icon" href="/favicon.ico" sizes="any">
- <link rel="stylesheet" href="/village.css?v=4">
+ <link rel="stylesheet" href="/village.css?v=5">
  <title>Slow Vill · Balagan</title>
 <script src="https://balagan.live/locale.js" defer></script></head>
 <body>
@@ -23,6 +23,13 @@
     <button type="button" data-go="bench" data-l10n="Bench">Bench</button>
    </nav>
    <div id="place-label">Cottage Lane</div>
+   <div id="village-speech" class="village-speech" role="status" hidden></div>
+   <section id="pond-play" class="pond-play" aria-label="Skip stones" hidden>
+    <p id="pond-help">Release near the middle of the meter to skip a pebble.</p>
+    <div class="skip-meter" aria-hidden="true"><i></i></div>
+    <button id="throw-stone" type="button">Skip a stone</button>
+    <p id="pond-result" role="status"></p>
+   </section>
   </section>
   <aside class="book">
    <p class="overline" id="season">The village garden</p>
@@ -48,7 +55,7 @@
     <div id="bench" hidden>
      <h2>At the bench</h2><p id="bench-status"></p><button type="button" id="sit">Sit at the bench</button>
      <form id="message"><label>To<select id="neighbor"></select></label><label>Note<input name="text" maxlength="140" required></label><button type="submit" data-l10n="Leave note">Leave note</button></form>
-     <ul id="notes"></ul>
+     <h3>Message board</h3><ul id="notes" class="message-board"></ul>
     </div>
    </section>
    <p id="status" role="status">Opening the village…</p>
@@ -56,6 +63,6 @@
  </div>
  <p class="foot">Tap a path to walk, or focus the village and use the arrow keys. Tap a garden bed to see what’s growing.</p>
 </main>
-<script type="module" src="/village.js?v=4"></script>
+<script type="module" src="/village.js?v=5"></script>
 </body>
 </html>

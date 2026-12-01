@@ -1,6 +1,6 @@
 import { duration, seeds, staples, waterBoost } from './seeds.js';
 import { ellipse, plant } from './garden-art.js';
-import { createVillage } from './village-scene.js';
+import { createVillage } from './village-scene.js?v=5';
 
 const byId = id => document.getElementById(id);
 let state, snapshotAt=0, selected=-1, visiblePlotStages='', sequence=0, pending=false;
@@ -19,13 +19,33 @@ function pickView(view) {
     byId(tab.dataset.view).hidden=!active;
   }
 }
+const speech=byId('village-speech');
+const pondPlay=byId('pond-play');
+let latestPublicNote, speechUntil=0, bestSkip=0;
+try { bestSkip=Number(localStorage.getItem('slowVillBestSkip'))||0; } catch { /* local scores are optional */ }
+
+function say(text){
+  speech.textContent=text;
+  speechUntil=performance.now()+6500;
+  speech.hidden=false;
+}
 const scene=createVillage(byId('village'),()=>({...state,selected,tiles:liveTiles}),index=>{
   selected=index;pickView('garden');renderPlots();
 },place=>{
   byId('place-label').textContent=placeLabel[place];
-  if(place==='bench')pickView('bench');
+  pondPlay.hidden=place!=='pond';
+  if(place==='bench'){
+    pickView('bench');
+    const note=state?.notes.find(note=>!note.to);
+    if(note)say(note.from+': '+note.text);
+  }
   if(place==='square')pickView('album');
   if(place==='garden')pickView('garden');
+}, (x,y,atPond)=>{
+  speech.style.left=x+'px';
+  speech.style.top=y+'px';
+  if(!speech.hidden&&performance.now()>speechUntil)speech.hidden=true;
+  pondPlay.hidden=!atPond;
 });
 
 function drawFlower(canvas,seed,stage){
@@ -102,7 +122,17 @@ function render(){
   const recipient=byId('neighbor'),previousRecipient=recipient.value;
   recipient.replaceChildren(new Option('Public bench',''),...state.neighbors.map(n=>new Option(n.name,n.id)));
   if([...recipient.options].some(o=>o.value===previousRecipient))recipient.value=previousRecipient;
-  list(byId('notes'),state.notes.map(n=>n.from+(n.to?' · private note':'')+' — '+n.text));
+  const publicNote=state.notes.find(note=>!note.to);
+  if(latestPublicNote!==undefined&&publicNote&&publicNote.id!==latestPublicNote)say(publicNote.from+': '+publicNote.text);
+  latestPublicNote=publicNote?.id??null;
+  byId('notes').replaceChildren(...state.notes.map(note=>{
+    const row=node('li');
+    row.append(node('strong',note.from+(note.to?' · private note':'')),node('p',note.text));
+    return row;
+  }));
+  if(!state.notes.length)byId('notes').append(node('li','No notes yet. Leave a few words for whoever walks by.'));
+  byId('pond-result').textContent=bestSkip?'Personal best: '+bestSkip+' skips.':'';
+
   list(byId('collection'),Object.keys(seeds).map(seed=>seed+' · '+(state.book[seed]??0)+' picked'));
   byId('festival-label').textContent=state.open?'The festival is open. Bring a flower to the display.':'Visit the square for today’s bouquet. Festival day is day 15.';
   byId('village-harvest').textContent=state.villageHarvests+' harvested across the village';
@@ -146,6 +176,13 @@ byId('sit').addEventListener('click',()=>{scene.location('bench');void change('s
 byId('message').addEventListener('submit',async event=>{
   event.preventDefault();const form=event.currentTarget,to=byId('neighbor').value;
   if(await change(to?'note':'bench',{to,text:new FormData(form).get('text')}))form.reset();
+});
+byId('throw-stone').addEventListener('click',()=>{
+  const count=scene.skip();
+  if(!count)return;
+  bestSkip=Math.max(bestSkip,count);
+  try { localStorage.setItem('slowVillBestSkip',String(bestSkip)); } catch { /* local scores are optional */ }
+  byId('pond-result').textContent=count+(count===1?' skip':' skips')+' · Best '+bestSkip;
 });
 for(const tab of document.querySelectorAll('[data-view]'))tab.addEventListener('click',()=>pickView(tab.dataset.view));
 for(const spot of document.querySelectorAll('[data-go]'))spot.addEventListener('click',()=>scene.location(spot.dataset.go));

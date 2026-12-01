@@ -54,12 +54,12 @@ function pathTo(x,y,tx,ty) {
   return steps.reverse();
 }
 
-export function createVillage(canvas, data, selectBed, arrived) {
+export function createVillage(canvas, data, selectBed, arrived, overlay) {
  const ctx=canvas.getContext('2d');
  let w=0,h=0,unit=56,px=1,time=0,last=0;
  const avatar={x:6.36,y:7.86,step:0,face:1};
  const camera={x:7.06,y:6.9};
- let route=[],destination='',marker=null,moving=false;
+ let route=[],destination='',marker=null,moving=false, pebbles=[], lastSkip=-4;
  const keys=new Set();
 
  function resize(){
@@ -270,10 +270,37 @@ export function createVillage(canvas, data, selectBed, arrived) {
    ellipse(ctx,-5,-37+bob,4,1.2,'#f7d593');
    ctx.restore();
  }
+ function pondEffects(){
+   pebbles=pebbles.filter(pebble=>time-pebble.start<1.5);
+   for(const pebble of pebbles){
+     const age=time-pebble.start;
+     if(age<0)continue;
+     const [x,y]=view(pebble.x,pebble.y);
+     ctx.save();ctx.globalAlpha=(1-age/1.5)*.8;
+     const radius=3+age*unit*.32;
+     ctx.beginPath();ctx.ellipse(x,y,radius,radius*.42,0,0,Math.PI*2);
+     ctx.strokeStyle='#e7fae6';ctx.lineWidth=1.6;ctx.stroke();
+     if(age<.17)ellipse(ctx,x,y-4,2,2,'#efe5c3');
+     ctx.restore();
+   }
+   for(let i=0;i<5;i++){
+     const [x,y]=view(1.7+Math.sin(time*.49+i*1.6)*1.13,4.8+Math.cos(time*.61+i)*1.07);
+     ellipse(ctx,x,y,2.1,1.3,'#e3f3cda0');
+   }
+ }
+ function atPond(){return Math.hypot(avatar.x-MAP.pond.x,avatar.y-MAP.pond.y)<.64;}
+ function skip(){
+   if(!atPond()||time-lastSkip<1.4)return 0;
+   lastSkip=time;
+   const timing=(1-Math.cos(time*3.4))*.5;
+   const count=1+Math.round(6*(1-2*Math.abs(timing-.5)));
+   pebbles=Array.from({length:count},(_,i)=>({x:3-i*.38,y:4.89+Math.sin(i*.65)*.39,start:time+i*.14}));
+   return count;
+ }
  function draw(){
    if(!w||!h)return;
    ctx.setTransform(px,0,0,px,0,0);
-   landscape();plaza();
+   landscape();pondEffects();plaza();
    if(marker){const [x,y]=view(...marker);ellipse(ctx,x,y,8+Math.sin(time*4)*2,4,'#fdf0b6ab');}
    const snapshot=data();
    const objects=[...cottages.map(c=>[c.x,c.y,()=>cottage(c)]),
@@ -306,8 +333,12 @@ export function createVillage(canvas, data, selectBed, arrived) {
    const ease=1-Math.exp(-dt*4);
    camera.x+=(avatar.x+.39-camera.x)*ease;
    camera.y+=(avatar.y-.28-camera.y)*ease;
-   draw();requestAnimationFrame(update);
+   draw();
+   const [sx,sy]=view(avatar.x,avatar.y);
+   canvas.parentElement.style.setProperty('--skip-beat',String((1-Math.cos(time*3.4))*.5));
+   overlay(Math.max(100,Math.min(w-100,sx)),Math.max(58,sy-unit*.85),atPond());
+   requestAnimationFrame(update);
  }
  requestAnimationFrame(update);
- return {location};
+ return {location,skip};
 }
